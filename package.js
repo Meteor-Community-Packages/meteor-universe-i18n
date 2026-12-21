@@ -1,6 +1,6 @@
 Package.describe({
   name: 'universe:i18n',
-  version: '3.0.2',
+  version: '4.0.0',
   summary:
     'Lightweight i18n, YAML & JSON translation files, string interpolation, incremental & remote loading',
   git: 'https://github.com/vazco/meteor-universe-i18n.git',
@@ -26,7 +26,7 @@ Package.registerBuildPlugin({
 });
 
 Package.onUse(function (api) {
-  api.versionsFrom(['3.0']);
+  api.versionsFrom('3.6');
   api.use([
     'check',
     'ddp',
@@ -36,12 +36,12 @@ Package.onUse(function (api) {
     'tracker',
     'typescript',
     'webapp',
-    'zodern:types@1.0.13',
   ]);
   api.use('url', 'server');
 
   api.mainModule('source/client.ts', 'client');
   api.mainModule('source/server.ts', 'server');
+  api.types('types/', { entry: 'common.d.ts' });
   api.export(['i18n', '_i18n']);
 });
 
