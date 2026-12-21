@@ -5,12 +5,17 @@ import assert from 'assert';
 // Node emits each deprecation warning only once per process, so collect them
 // from the moment the tests load.
 const warnings: Error[] = [];
-process.on('warning', warning => warnings.push(warning));
+const collectWarning = (warning: Error) => warnings.push(warning);
+process.on('warning', collectWarning);
 
 const fetchLocale = (path: string) =>
   fetch(Meteor.absoluteUrl(`universe/locale/${path}`));
 
 describe('universe-i18n - server', () => {
+  after(() => {
+    process.off('warning', collectWarning);
+  });
+
   it('should return object from getCache', () => {
     assert.equal(typeof i18n.getCache(), 'object');
     assert.equal(typeof i18n.getCache('en-US'), 'object');
@@ -74,6 +79,19 @@ describe('universe-i18n - server', () => {
     it('should reject an unknown type', async () => {
       const response = await fetchLocale('fr?type=xml');
       assert.equal(response.status, 415);
+    });
+
+    it('should reject repeated response types', async () => {
+      const response = await fetchLocale('fr?type=js&type=json');
+      assert.equal(response.status, 415);
+    });
+
+    it('should pass double-slash paths to the next handler', async () => {
+      const response = await fetchLocale('/de/es-ES?type=json');
+      assert.doesNotMatch(
+        response.headers.get('content-type') ?? '',
+        /^application\/json/,
+      );
     });
 
     it('should not use the deprecated url.parse()', async () => {

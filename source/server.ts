@@ -1,11 +1,12 @@
-/// <reference path="../types/meteor.d.ts" />
 import type { NextHandleFunction } from 'connect';
 import { Match, check } from 'meteor/check';
 import { DDP } from 'meteor/ddp';
 import { Meteor } from 'meteor/meteor';
+import { URL, URLSearchParams } from 'meteor/url';
 import { WebApp } from 'meteor/webapp';
 import stripJsonComments from 'strip-json-comments';
 
+import type {} from '../types/meteor';
 import { getJS, getJSON, getYML } from './code-generators';
 import { GetCacheEntry, GetCacheFunction, i18n } from './common';
 import './global';
@@ -123,43 +124,26 @@ i18n.setLocaleOnConnection = (
   throw new Error(`There is no connection under id: ${connectionId}`);
 };
 
-// WHATWG URL instead of url.parse(), which Node 24 flags (DEP0169). The base is
-// a placeholder: only the path and query of the request are read.
 function parseLocaleRequest(url = '') {
-  let requestUrl: URL;
-  try {
-    requestUrl = new URL(url, 'http://localhost');
-  } catch {
-    return undefined;
-  }
-
-  const query = requestUrl.searchParams;
+  // Parse only the query. A path starting with // must not become a URL host.
+  const separator = url.indexOf('?');
   return {
-    attachment: query.get('attachment') ?? false,
-    diff: query.get('diff') ?? false,
-    namespace: query.get('namespace') ?? undefined,
-    pathname: requestUrl.pathname,
-    preload: query.get('preload') ?? false,
-    type: query.get('type') ?? undefined,
+    pathname: separator < 0 ? url : url.slice(0, separator),
+    query: new URLSearchParams(separator < 0 ? '' : url.slice(separator)),
   };
 }
 
 WebApp.connectHandlers.use('/universe/locale/', ((request, response, next) => {
-  const parsed = parseLocaleRequest(request.url);
-  if (!parsed) {
-    next();
-    return;
-  }
-
-  const { attachment, diff, namespace, pathname, preload, type } = parsed;
-
-  if (type && !['js', 'json', 'yml'].includes(type)) {
+  const { pathname, query } = parseLocaleRequest(request.url);
+  const types = query.getAll('type');
+  const [type] = types;
+  if (types.length > 1 || (type && !['js', 'json', 'yml'].includes(type))) {
     response.writeHead(415);
     response.end();
     return;
   }
 
-  const locale = pathname?.match(/^\/?([a-z]{2}[a-z0-9\-_]*)/i)?.[1];
+  const locale = pathname.match(/^\/?([a-z]{2}[a-z0-9\-_]*)/i)?.[1];
   if (!locale) {
     next();
     return;
@@ -177,7 +161,11 @@ WebApp.connectHandlers.use('/universe/locale/', ((request, response, next) => {
     'Last-Modified': cache.updatedAt,
   };
 
-  if (attachment) {
+  const namespace = query.get('namespace') ?? undefined;
+  const diff = query.get('diff') ?? undefined;
+  const preload = Boolean(query.get('preload'));
+
+  if (query.get('attachment')) {
     const filename = `${locale}.i18n.${type || 'js'}`;
     headers['Content-Disposition'] = `attachment; filename="${filename}"`;
   }
@@ -188,23 +176,21 @@ WebApp.connectHandlers.use('/universe/locale/', ((request, response, next) => {
         'Content-Type': 'application/json; charset=utf-8',
         ...headers,
       });
-      response.end(cache.getJSON(locale, namespace as string, diff as string));
+      response.end(cache.getJSON(locale, namespace, diff));
       break;
     case 'yml':
       response.writeHead(200, {
         'Content-Type': 'text/yaml; charset=utf-8',
         ...headers,
       });
-      response.end(cache.getYML(locale, namespace as string, diff as string));
+      response.end(cache.getYML(locale, namespace, diff));
       break;
     default:
       response.writeHead(200, {
         'Content-Type': 'application/javascript; charset=utf-8',
         ...headers,
       });
-      response.end(
-        cache.getJS(locale, namespace as string, preload as boolean),
-      );
+      response.end(cache.getJS(locale, namespace, preload));
       break;
   }
 }) as NextHandleFunction);
