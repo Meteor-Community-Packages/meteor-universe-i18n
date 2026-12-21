@@ -8,7 +8,7 @@ Package.describe({
 });
 
 const npmDependencies = {
-  'js-yaml': '4.1.0',
+  'js-yaml': '4.3.3',
   'strip-json-comments': '3.1.1',
 };
 
