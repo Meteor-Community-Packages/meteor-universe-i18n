@@ -1,3 +1,8 @@
+## v3.0.2
+
+- Switched server-side locale loading and request parsing to the WHATWG URL API from `meteor/url` to avoid Node.js deprecation warnings ([#203](https://github.com/Meteor-Community-Packages/meteor-universe-i18n/pull/203)).
+- Updated `js-yaml` from 4.1.0 to 4.3.3 for both the runtime and the translation compiler.
+
 ## [v3.0.1](https://github.com/vazco/meteor-universe-i18n/tree/v3.0.1) (2024-09-13)
 
 - **Fixed:** Preserving context of environment variables in an altered publication ([\#188](https://github.com/vazco/meteor-universe-i18n/pull/191))
