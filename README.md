@@ -29,7 +29,7 @@ The package supports:
 **Table of Contents**
 
 - [Installation](#installation)
-  - [Typescript](#typescript)
+  - [TypeScript](#typescript)
 - [Migration to v2](#migration-to-v2)
 - [Usage](#usage)
   - [Setting/getting locale](#settinggetting-locale)
@@ -58,15 +58,11 @@ The package supports:
 $ meteor add universe:i18n
 ```
 
-### Typescript
+Version 4 requires Meteor 3.6 or later.
 
-This package is integrated with [`zodern:types`](https://github.com/zodern/meteor-types) package. If you use `zodern:types` package in your project, it will automatically download the current type definitions.
+### TypeScript
 
-However, you can still use types from the DefinitelyTyped package.
-
-```sh
-$ meteor npm install --save @types/meteor-universe-i18n
-```
+For TypeScript, [configure native declarations](https://docs.meteor.com/cli/using-core-types) and run `meteor types` in your app after installing or updating the package. Remove `@types/meteor-universe-i18n` if you installed it separately.
 
 ## Migration to v2
 

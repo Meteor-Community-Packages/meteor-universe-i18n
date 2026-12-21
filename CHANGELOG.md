@@ -1,3 +1,7 @@
+## v4.0.0
+
+- **Breaking** This release requires Meteor 3.6 or later. Run `meteor types` in your app to use the bundled TypeScript declarations. The package no longer depends on `zodern:types`.
+
 ## v3.0.2
 
 - Switched server-side locale loading and request parsing to the WHATWG URL API from `meteor/url` to avoid Node.js deprecation warnings ([#203](https://github.com/Meteor-Community-Packages/meteor-universe-i18n/pull/203)).
