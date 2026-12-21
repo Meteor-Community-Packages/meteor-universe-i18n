@@ -1,12 +1,12 @@
-/// <reference path="../types/meteor.d.ts" />
 import type { NextHandleFunction } from 'connect';
 import { Match, check } from 'meteor/check';
 import { DDP } from 'meteor/ddp';
 import { Meteor } from 'meteor/meteor';
+import { URL, URLSearchParams } from 'meteor/url';
 import { WebApp } from 'meteor/webapp';
 import stripJsonComments from 'strip-json-comments';
-import { parse, resolve } from 'url';
 
+import type {} from '../types/meteor';
 import { getJS, getJSON, getYML } from './code-generators';
 import { GetCacheEntry, GetCacheFunction, i18n } from './common';
 import './global';
@@ -77,12 +77,12 @@ i18n.loadLocale = async (
     queryParams.ts = new Date().getTime();
   }
 
-  const url = resolve(
-    host,
-    pathOnHost + normalizedLocale + '?type=' + queryParams.type,
-  );
-
   try {
+    // WHATWG URL instead of url.resolve(), which Node 24 flags (DEP0169).
+    const url = new URL(
+      pathOnHost + normalizedLocale + '?type=' + queryParams.type,
+      host,
+    ).href;
     const data = await fetch(url, { method: 'GET' });
     const json = await data.json();
     const { content } = json || {};
@@ -124,25 +124,26 @@ i18n.setLocaleOnConnection = (
   throw new Error(`There is no connection under id: ${connectionId}`);
 };
 
-WebApp.connectHandlers.use('/universe/locale/', ((request, response, next) => {
-  const {
-    pathname,
-    query: {
-      attachment = false,
-      diff = false,
-      namespace,
-      preload = false,
-      type,
-    },
-  } = parse(request.url || '', true);
+function parseLocaleRequest(url = '') {
+  // Parse only the query. A path starting with // must not become a URL host.
+  const separator = url.indexOf('?');
+  return {
+    pathname: separator < 0 ? url : url.slice(0, separator),
+    query: new URLSearchParams(separator < 0 ? '' : url.slice(separator)),
+  };
+}
 
-  if (type && !['js', 'json', 'yml'].includes(type as string)) {
+WebApp.connectHandlers.use('/universe/locale/', ((request, response, next) => {
+  const { pathname, query } = parseLocaleRequest(request.url);
+  const types = query.getAll('type');
+  const [type] = types;
+  if (types.length > 1 || (type && !['js', 'json', 'yml'].includes(type))) {
     response.writeHead(415);
     response.end();
     return;
   }
 
-  const locale = pathname?.match(/^\/?([a-z]{2}[a-z0-9\-_]*)/i)?.[1];
+  const locale = pathname.match(/^\/?([a-z]{2}[a-z0-9\-_]*)/i)?.[1];
   if (!locale) {
     next();
     return;
@@ -160,7 +161,11 @@ WebApp.connectHandlers.use('/universe/locale/', ((request, response, next) => {
     'Last-Modified': cache.updatedAt,
   };
 
-  if (attachment) {
+  const namespace = query.get('namespace') ?? undefined;
+  const diff = query.get('diff') ?? undefined;
+  const preload = Boolean(query.get('preload'));
+
+  if (query.get('attachment')) {
     const filename = `${locale}.i18n.${type || 'js'}`;
     headers['Content-Disposition'] = `attachment; filename="${filename}"`;
   }
@@ -171,23 +176,21 @@ WebApp.connectHandlers.use('/universe/locale/', ((request, response, next) => {
         'Content-Type': 'application/json; charset=utf-8',
         ...headers,
       });
-      response.end(cache.getJSON(locale, namespace as string, diff as string));
+      response.end(cache.getJSON(locale, namespace, diff));
       break;
     case 'yml':
       response.writeHead(200, {
         'Content-Type': 'text/yaml; charset=utf-8',
         ...headers,
       });
-      response.end(cache.getYML(locale, namespace as string, diff as string));
+      response.end(cache.getYML(locale, namespace, diff));
       break;
     default:
       response.writeHead(200, {
         'Content-Type': 'application/javascript; charset=utf-8',
         ...headers,
       });
-      response.end(
-        cache.getJS(locale, namespace as string, preload as boolean),
-      );
+      response.end(cache.getJS(locale, namespace, preload));
       break;
   }
 }) as NextHandleFunction);
