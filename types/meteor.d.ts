@@ -1,4 +1,5 @@
 /// <reference types="meteor" />
+/// <reference path="./meteor-url.d.ts" />
 
 declare module 'meteor/meteor' {
   namespace Meteor {

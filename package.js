@@ -38,6 +38,7 @@ Package.onUse(function (api) {
     'webapp',
     'zodern:types@1.0.13',
   ]);
+  api.use('url', 'server');
 
   api.mainModule('source/client.ts', 'client');
   api.mainModule('source/server.ts', 'server');
